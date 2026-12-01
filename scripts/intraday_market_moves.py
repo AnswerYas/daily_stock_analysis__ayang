@@ -3,6 +3,7 @@
 import argparse
 from collections import defaultdict
 from datetime import datetime, time, timedelta
+from http.client import HTTPException
 import json
 import math
 import time as clock
@@ -26,11 +27,17 @@ def feed(endpoint, **params):
     params.update(ut="7eea3edcaed734bea9cbfc24409ed989", dpt="wzchanges")
     url = "https://push2ex.eastmoney.com/" + endpoint + "?" + urlencode(params)
     request = Request(url, headers={"User-Agent": "Mozilla/5.0", "Referer": SOURCE})
-    with urlopen(request, timeout=12) as response:
-        payload = json.load(response)
-    if payload.get("rc") != 0 or not isinstance(payload.get("data"), dict):
-        raise ValueError(f"Unavailable Eastmoney feed: {endpoint}")
-    return payload["data"]
+    for attempt, timeout in enumerate((8, 12, 18), start=1):
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                payload = json.load(response)
+            if payload.get("rc") != 0 or not isinstance(payload.get("data"), dict):
+                raise ValueError(f"Unavailable Eastmoney feed: {endpoint}")
+            return payload["data"]
+        except (OSError, HTTPException, ValueError) as exc:
+            if attempt == 3:
+                raise RuntimeError(f"Eastmoney {endpoint} failed after three attempts") from exc
+            clock.sleep(attempt)
 
 
 def board_snapshot():

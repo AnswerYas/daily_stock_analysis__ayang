@@ -30,3 +30,13 @@ def test_feed_window_and_market_filter():
 
 def test_no_alert_without_a_move():
     assert watch.bulletin(NOW, {"B1": ("行业甲", 0.2)}, {}, [], set()) == ("", set())
+
+
+def test_feed_recovers_from_transient_tls_timeout():
+    from io import BytesIO
+
+    response = BytesIO(b'{"rc":0,"data":{"tc":0}}')
+    with patch.object(watch, "urlopen", side_effect=[TimeoutError(), response]) as call:
+        with patch.object(watch.clock, "sleep"):
+            assert watch.feed("getAllStockChanges") == {"tc": 0}
+    assert call.call_count == 2
