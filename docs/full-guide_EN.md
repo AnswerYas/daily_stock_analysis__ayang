@@ -1877,3 +1877,9 @@ Default safety boundaries:
 ---
 
 For more questions, please [submit an Issue](https://github.com/ZhuLinsen/daily_stock_analysis/issues)
+
+### Market-wide intraday alerts on GitHub Actions
+
+The **A股盘中异动** workflow polls Eastmoney's market-wide board snapshots and mainland A-share event feed every five minutes during the two mainland trading sessions. It uses the existing signed Feishu webhook. The scheduled job is requested at 09:17 Shanghai time on weekdays and observes the Shanghai exchange calendar. GitHub runner delays may postpone the first sample.
+
+Board alerts use a 3% move from the previous close or a one-percentage-point change between consecutive samples. Stock alerts cover rapid rises and falls, and entering or leaving limit-up or limit-down. A digest lists the count and up to three examples per category, with a link to the full feed. Each stock/event or board/direction counts once during the day's run. Manual dispatch validates the feeds and configuration without sending a message. Disable this workflow in Actions to stop intraday alerts.

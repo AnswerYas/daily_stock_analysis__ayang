@@ -477,3 +477,12 @@ worker 会把 `triggered`、`skipped`、`degraded`、`failed` 写入 `alert_trig
 ### 页面来源提示的视觉验证
 
 运行 `cd apps/dsa-web && npx playwright install chromium && npx playwright test --config playwright.fixture.config.ts`，使用真实告警页面与拦截 API fixture，无需后台或登录口令。空数据库仍显示 2 条有效环境配置、1 条去重后规则及停用边界；覆盖 1440px 桌面和 390px 窄屏，无横向溢出。截图保存在 `apps/dsa-web/test-results/fixtures/`，由 web-gate 上传 `web-ui-evidence-<head SHA>` artifact，不入库。
+
+### 全市场盘中异动（GitHub Actions）
+
+工作流「A股盘中异动」读取东方财富全市场盘口异动和板块快照，独立于自选股与盘后分析。北京时间工作日 09:17 申请运行，按上交所日历在 09:30–11:30、13:00–15:00 每五分钟采样。GitHub 排队可能推迟首轮。行情过期时跳过该轮，连续失败会在 Actions 中标记覆盖缺口。
+
+- 板块当日涨跌幅达到 ±3%，或相邻有效采样间变动至少 1 个百分点时提醒。
+- 沪深北 A 股采用行情源的快速拉升、高台跳水、加速下跌、封涨停、封跌停、打开涨停、打开跌停事件。
+- 每轮有新异动时合并为一条飞书消息。每类列出总数和最多三个代表，附完整行情入口。同一监控运行内，每个板块同方向、每只股票同类型每天只计一次。
+- 沿用现有飞书签名 Webhook。手动运行只校验数据和配置，定时运行才推送；在 Actions 停用本工作流即可停止盘中提醒。
